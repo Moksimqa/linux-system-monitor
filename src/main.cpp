@@ -82,10 +82,18 @@ int main(int argc, char *argv[])
     ConsoleRenderer renderer(config.maxProcesses, config.colorEnabled);
     std::mutex mtx;
     std::signal(SIGINT, signalHandler);
+    auto start = std::chrono::steady_clock::now();
     std::thread worker(dataCollectorWorker, std::ref(snapshot), std::ref(mtx), std::ref(g_running), config.intervalMs);
     while (g_running)
     {
         std::this_thread::sleep_for(std::chrono::milliseconds(config.intervalMs));
+        auto now = std::chrono::steady_clock::now();
+        auto elapsed = now - start;
+        if (config.durationSec != 0 && elapsed >= std::chrono::seconds(config.durationSec))
+        {
+            g_running = false;
+            break;
+        }
         SystemSnapshot local;
         {
             std::lock_guard<std::mutex> lock(mtx);

@@ -107,6 +107,27 @@ bool parseArguments(int argc, char *argv[], Config &config)
             }
             localConfig.nameFilter = filter;
         }
+        else if (arg == "--duration")
+        {
+            if (i + 1 >= argc)
+            {
+                return false;
+            }
+
+            std::string duration = argv[++i];
+            unsigned int value = 0;
+
+            const char *begin = duration.data();
+            const char *end = begin + duration.size();
+            auto result = std::from_chars(begin, end, value);
+
+            if (result.ec != std::errc{} || result.ptr != end || value == 0)
+            {
+                return false;
+            }
+
+            localConfig.durationSec = value;
+        }
         else if (arg == "--help")
         {
             localConfig.helpRequested = true;
@@ -131,5 +152,6 @@ void printHelp()
         << "  --limit <N>         Process limit (default: 15)\n"
         << "  --no-color          Disable colors\n"
         << "  --output <path>     Save metrics to a CSV file\n"
-        << "  --name <name>       Filter processes by exact name\n";
+        << "  --name <name>       Filter processes by exact name\n"
+        << "  --duration <sec>   Run for a specified number of seconds\n";
 }

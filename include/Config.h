@@ -12,4 +12,5 @@ struct Config
     std::string outputPath = "";
     bool helpRequested = false;
     std::string nameFilter = "";
+    unsigned int durationSec = 0;
 };

@@ -199,3 +199,51 @@ TEST(CliParserTest, CombinesNameFilterWithOtherOptions)
     EXPECT_EQ(config.sortMode, SortMode::Rss);
     EXPECT_EQ(config.maxProcesses, 3u);
 }
+
+TEST(CliParserTest, DurationDisabledByDefault)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor"}, config));
+    EXPECT_EQ(config.durationSec, 0u);
+}
+
+TEST(CliParserTest, ParsesDuration)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor", "--duration", "60"}, config));
+    EXPECT_EQ(config.durationSec, 60u);
+}
+
+TEST(CliParserTest, RejectsInvalidDuration)
+{
+    Config config;
+
+    EXPECT_FALSE(parse({"monitor", "--duration"}, config));
+    EXPECT_FALSE(parse({"monitor", "--duration", ""}, config));
+    EXPECT_FALSE(parse({"monitor", "--duration", "0"}, config));
+    EXPECT_FALSE(parse({"monitor", "--duration", "-5"}, config));
+    EXPECT_FALSE(parse({"monitor", "--duration", "abc"}, config));
+    EXPECT_FALSE(parse({"monitor", "--duration", "5abc"}, config));
+    EXPECT_FALSE(parse({"monitor", "--duration",
+                        "999999999999999999999999"},
+                       config));
+}
+
+TEST(CliParserTest, CombinesDurationWithOtherOptions)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor",
+                       "--duration", "60",
+                       "--interval", "500",
+                       "--name", "sshd",
+                       "--output", "metrics.csv"},
+                      config));
+
+    EXPECT_EQ(config.durationSec, 60u);
+    EXPECT_EQ(config.intervalMs, 500u);
+    EXPECT_EQ(config.nameFilter, "sshd");
+    EXPECT_EQ(config.outputPath, "metrics.csv");
+}

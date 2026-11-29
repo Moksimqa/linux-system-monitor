@@ -48,12 +48,14 @@ cmake --build build
 | `--no-color` | Отключить цветовое оформление | Цвет включён |
 | `--output <path>` | Записывать системные метрики в CSV | Запись отключена |
 | `--name <name>` | Фильтрация процессов по точному имени | Фильтрация отключена |
+| `--duration <sec>` | Ограничение времени работы в секундах | Без ограничения |
 
 ```bash
 ./build/monitor --help
 ./build/monitor --sort mem --limit 10 --interval 500
 ./build/monitor --sort pid --no-color
 ./build/monitor --name nginx --sort cpu
+./build/monitor --duration 60 --interval 500 --output metrics.csv
 ```
 
 `--interval` и `--limit` принимают положительные целые числа. Фактический период обновления включает время сбора и вывода данных. Лимит строк следует выбирать с учётом высоты терминала.

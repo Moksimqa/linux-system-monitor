@@ -7,6 +7,7 @@
 #include "Config.h"
 #include "CliParser.h"
 #include "FileLogger.h"
+#include "ProcessFilter.h"
 #include <thread>
 #include <vector>
 #include <atomic>
@@ -91,8 +92,13 @@ int main(int argc, char *argv[])
             local = snapshot;
         }
         auto processes = processCollector.collect(config.sortMode);
-        if(logger){
+        if (logger)
+        {
             logger->log(local);
+        }
+        if (!config.nameFilter.empty())
+        {
+            processFilter(processes, config.nameFilter);
         }
         renderer.renderDashboard(local, processes);
     }

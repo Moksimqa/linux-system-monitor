@@ -11,4 +11,5 @@ struct Config
     bool colorEnabled = true;
     std::string outputPath = "";
     bool helpRequested = false;
+    std::string nameFilter = "";
 };

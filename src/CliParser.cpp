@@ -94,6 +94,19 @@ bool parseArguments(int argc, char *argv[], Config &config)
             }
             localConfig.outputPath = path;
         }
+        else if (arg == "--name")
+        {
+            if (i + 1 >= argc)
+            {
+                return false;
+            }
+            std::string filter = argv[++i];
+            if (filter.empty() || filter.front() == '-')
+            {
+                return false;
+            }
+            localConfig.nameFilter = filter;
+        }
         else if (arg == "--help")
         {
             localConfig.helpRequested = true;
@@ -117,5 +130,6 @@ void printHelp()
         << "  --interval <ms>     Update interval (default: 1000)\n"
         << "  --limit <N>         Process limit (default: 15)\n"
         << "  --no-color          Disable colors\n"
-        << "  --output <path>     Save metrics to a CSV file\n";
+        << "  --output <path>     Save metrics to a CSV file\n"
+        << "  --name <name>       Filter processes by exact name\n";
 }

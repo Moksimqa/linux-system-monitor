@@ -42,14 +42,13 @@ TEST(CliParserTest, ParsesMultipleArguments)
 {
     Config config;
 
-    ASSERT_TRUE(parse({
-        "monitor",
-        "--sort", "mem",
-        "--interval", "500",
-        "--limit", "3",
-        "--no-color",
-        "--output", "metrics.csv"
-    }, config));
+    ASSERT_TRUE(parse({"monitor",
+                       "--sort", "mem",
+                       "--interval", "500",
+                       "--limit", "3",
+                       "--no-color",
+                       "--output", "metrics.csv"},
+                      config));
 
     EXPECT_EQ(config.sortMode, SortMode::Rss);
     EXPECT_EQ(config.intervalMs, 500u);
@@ -113,9 +112,7 @@ TEST(CliParserTest, RejectsInvalidInterval)
     EXPECT_FALSE(parse({"monitor", "--interval", "0"}, config));
     EXPECT_FALSE(parse({"monitor", "--interval", "-500"}, config));
     EXPECT_FALSE(parse({"monitor", "--interval", ""}, config));
-    EXPECT_FALSE(parse({
-        "monitor", "--interval", "999999999999999999999999"
-    }, config));
+    EXPECT_FALSE(parse({"monitor", "--interval", "999999999999999999999999"}, config));
 }
 
 TEST(CliParserTest, RejectsInvalidLimit)
@@ -127,9 +124,7 @@ TEST(CliParserTest, RejectsInvalidLimit)
     EXPECT_FALSE(parse({"monitor", "--limit", "0"}, config));
     EXPECT_FALSE(parse({"monitor", "--limit", "-5"}, config));
     EXPECT_FALSE(parse({"monitor", "--limit", ""}, config));
-    EXPECT_FALSE(parse({
-        "monitor", "--limit", "999999999999999999999999"
-    }, config));
+    EXPECT_FALSE(parse({"monitor", "--limit", "999999999999999999999999"}, config));
 }
 
 TEST(CliParserTest, RejectsInvalidOutputPath)
@@ -150,14 +145,13 @@ TEST(CliParserTest, PreservesConfigOnFailure)
     config.colorEnabled = false;
     config.outputPath = "old.csv";
 
-    EXPECT_FALSE(parse({
-        "monitor",
-        "--interval", "500",
-        "--limit", "20",
-        "--sort", "mem",
-        "--output", "new.csv",
-        "--unknown"
-    }, config));
+    EXPECT_FALSE(parse({"monitor",
+                        "--interval", "500",
+                        "--limit", "20",
+                        "--sort", "mem",
+                        "--output", "new.csv",
+                        "--unknown"},
+                       config));
 
     EXPECT_EQ(config.intervalMs, 2000u);
     EXPECT_EQ(config.maxProcesses, 10u);
@@ -165,4 +159,43 @@ TEST(CliParserTest, PreservesConfigOnFailure)
     EXPECT_FALSE(config.colorEnabled);
     EXPECT_EQ(config.outputPath, "old.csv");
     EXPECT_FALSE(config.helpRequested);
+}
+TEST(CliParserTest, ParsesNameFilter)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor", "--name", "nginx"}, config));
+    EXPECT_EQ(config.nameFilter, "nginx");
+}
+
+TEST(CliParserTest, NameFilterDisabledByDefault)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor"}, config));
+    EXPECT_TRUE(config.nameFilter.empty());
+}
+
+TEST(CliParserTest, RejectsInvalidNameFilter)
+{
+    Config config;
+
+    EXPECT_FALSE(parse({"monitor", "--name"}, config));
+    EXPECT_FALSE(parse({"monitor", "--name", ""}, config));
+    EXPECT_FALSE(parse({"monitor", "--name", "--no-color"}, config));
+}
+
+TEST(CliParserTest, CombinesNameFilterWithOtherOptions)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor",
+                       "--name", "nginx",
+                       "--sort", "mem",
+                       "--limit", "3"},
+                      config));
+
+    EXPECT_EQ(config.nameFilter, "nginx");
+    EXPECT_EQ(config.sortMode, SortMode::Rss);
+    EXPECT_EQ(config.maxProcesses, 3u);
 }

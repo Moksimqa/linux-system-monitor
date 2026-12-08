@@ -13,4 +13,8 @@ struct Config
     bool helpRequested = false;
     std::string nameFilter = "";
     unsigned int durationSec = 0;
+    bool headlessMode = false;
+    unsigned int cpuThreshold = 0;
+    unsigned int memThreshold = 0;
+    std::string logPath = "";
 };

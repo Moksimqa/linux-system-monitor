@@ -128,6 +128,63 @@ bool parseArguments(int argc, char *argv[], Config &config)
 
             localConfig.durationSec = value;
         }
+        else if (arg == "--headless")
+        {
+            localConfig.headlessMode = true;
+        }
+        else if (arg == "--cpu-threshold")
+        {
+            if (i + 1 >= argc)
+            {
+                return false;
+            }
+
+            std::string threshold = argv[++i];
+            unsigned int value = 0;
+
+            const char *begin = threshold.data();
+            const char *end = begin + threshold.size();
+            auto result = std::from_chars(begin, end, value);
+
+            if (result.ec != std::errc{} || result.ptr != end || value == 0 || value > 100)
+            {
+                return false;
+            }
+            localConfig.cpuThreshold = value;
+        }
+        else if (arg == "--mem-threshold")
+        {
+            if (i + 1 >= argc)
+            {
+                return false;
+            }
+
+            std::string threshold = argv[++i];
+            unsigned int value = 0;
+
+            const char *begin = threshold.data();
+            const char *end = begin + threshold.size();
+            auto result = std::from_chars(begin, end, value);
+
+            if (result.ec != std::errc{} || result.ptr != end || value == 0)
+            {
+                return false;
+            }
+            localConfig.memThreshold = value;
+        }
+        else if (arg == "--process-log")
+        {
+            if (i + 1 >= argc)
+            {
+                return false;
+            }
+            std::string path = argv[++i];
+            if (path.empty() || path.front() == '-')
+            {
+                return false;
+            }
+            localConfig.logPath = path;
+        }
         else if (arg == "--help")
         {
             localConfig.helpRequested = true;
@@ -137,6 +194,20 @@ bool parseArguments(int argc, char *argv[], Config &config)
             return false;
         }
     }
+    bool hasThreshold = localConfig.cpuThreshold != 0 ||
+                        localConfig.memThreshold != 0;
+
+    bool hasLogPath = !localConfig.logPath.empty();
+
+    if (hasLogPath != hasThreshold)
+    {
+        return false;
+    }
+    if (!localConfig.outputPath.empty() && localConfig.outputPath == localConfig.logPath)
+    {
+        return false;
+    }
+
     config = localConfig;
     return true;
 }
@@ -153,5 +224,9 @@ void printHelp()
         << "  --no-color          Disable colors\n"
         << "  --output <path>     Save metrics to a CSV file\n"
         << "  --name <name>       Filter processes by exact name\n"
-        << "  --duration <sec>   Run for a specified number of seconds\n";
+        << "  --duration <sec>    Run for a specified number of seconds\n"
+        << "  --headless          Disable UI rendering\n"
+        << "  --cpu-threshold <N>   Log processes with CPU usage at or above N% (1-100)\n"
+        << "  --mem-threshold <N>   Log processes with RSS at or above N MiB\n"
+        << "  --process-log <path>  Save high-resource processes to a CSV file\n";
 }

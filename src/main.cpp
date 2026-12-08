@@ -8,6 +8,8 @@
 #include "CliParser.h"
 #include "FileLogger.h"
 #include "ProcessFilter.h"
+#include "ProcessLogger.h"
+#include "ProcessAlertDetector.h"
 #include <thread>
 #include <vector>
 #include <atomic>
@@ -66,20 +68,36 @@ int main(int argc, char *argv[])
         return 0;
     }
 
-    std::unique_ptr<FileLogger> logger;
+    std::unique_ptr<FileLogger> systemLogger;
     if (!config.outputPath.empty())
     {
-        logger = std::make_unique<FileLogger>(config.outputPath);
-        if (!(logger->isOpen()))
+        systemLogger = std::make_unique<FileLogger>(config.outputPath);
+        if (!(systemLogger->isOpen()))
         {
             std::cerr << "Error: Failed to open file: " << config.outputPath << '\n';
             return 1;
         }
     }
+    std::unique_ptr<ConsoleRenderer> renderer;
+    if (!config.headlessMode)
+    {
+        renderer = std::make_unique<ConsoleRenderer>(config.maxProcesses, config.colorEnabled);
+    }
 
+    std::unique_ptr<ProcessLogger> processLogger;
+    if (!config.logPath.empty())
+    {
+        processLogger = std::make_unique<ProcessLogger>(config.logPath);
+        if (!(processLogger->isOpen()))
+        {
+            std::cerr << "Error: Failed to open file: " << config.logPath << '\n';
+            return 1;
+        }
+    }
+
+    int exitCode = 0;
     SystemSnapshot snapshot;
     ProcessCollector processCollector;
-    ConsoleRenderer renderer(config.maxProcesses, config.colorEnabled);
     std::mutex mtx;
     std::signal(SIGINT, signalHandler);
     auto start = std::chrono::steady_clock::now();
@@ -100,15 +118,32 @@ int main(int argc, char *argv[])
             local = snapshot;
         }
         auto processes = processCollector.collect(config.sortMode);
-        if (logger)
+        if (systemLogger)
         {
-            logger->log(local);
+            systemLogger->log(local);
+        }
+        if (processLogger)
+        {
+            auto alertProcesses = processAlertDetector(
+                processes, config.cpuThreshold, config.memThreshold);
+
+            if (!processLogger->log(alertProcesses))
+            {
+                std::cerr << "Error: Failed to write process log\n";
+                exitCode = 1;
+                g_running = false;
+                break;
+            }
         }
         if (!config.nameFilter.empty())
         {
             processFilter(processes, config.nameFilter);
         }
-        renderer.renderDashboard(local, processes);
+        if (renderer)
+        {
+            renderer->renderDashboard(local, processes);
+        }
     }
     worker.join();
+    return exitCode;
 }

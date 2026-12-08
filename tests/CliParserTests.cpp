@@ -247,3 +247,129 @@ TEST(CliParserTest, CombinesDurationWithOtherOptions)
     EXPECT_EQ(config.nameFilter, "sshd");
     EXPECT_EQ(config.outputPath, "metrics.csv");
 }
+TEST(CliParserTest, ProcessAlertsDisabledByDefault)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor"}, config));
+
+    EXPECT_FALSE(config.headlessMode);
+    EXPECT_EQ(config.cpuThreshold, 0u);
+    EXPECT_EQ(config.memThreshold, 0u);
+    EXPECT_TRUE(config.logPath.empty());
+}
+
+TEST(CliParserTest, ParsesHeadlessMode)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor", "--headless"}, config));
+    EXPECT_TRUE(config.headlessMode);
+}
+
+TEST(CliParserTest, ParsesCpuThreshold)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor",
+                       "--cpu-threshold", "100",
+                       "--process-log", "processes.csv"},
+                      config));
+
+    EXPECT_EQ(config.cpuThreshold, 100u);
+    EXPECT_EQ(config.memThreshold, 0u);
+    EXPECT_EQ(config.logPath, "processes.csv");
+}
+
+TEST(CliParserTest, ParsesMemoryThreshold)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor",
+                       "--mem-threshold", "500",
+                       "--process-log", "processes.csv"},
+                      config));
+
+    EXPECT_EQ(config.memThreshold, 500u);
+    EXPECT_EQ(config.cpuThreshold, 0u);
+}
+
+TEST(CliParserTest, RejectsInvalidCpuThreshold)
+{
+    Config config;
+
+    for (const char *value : {"0", "-1", "101", "abc", "5abc", "",
+                              "999999999999999999999"})
+    {
+        EXPECT_FALSE(parse({"monitor",
+                            "--cpu-threshold", value,
+                            "--process-log", "p.csv"},
+                           config));
+    }
+}
+
+TEST(CliParserTest, RejectsInvalidMemoryThreshold)
+{
+    Config config;
+
+    for (const char *value : {"0", "-1", "abc", "5abc", "",
+                              "999999999999999999999"})
+    {
+        EXPECT_FALSE(parse({"monitor",
+                            "--mem-threshold", value,
+                            "--process-log", "p.csv"},
+                           config));
+    }
+}
+
+TEST(CliParserTest, RejectsIncompleteAlertConfig)
+{
+    Config config;
+
+    EXPECT_FALSE(parse({"monitor", "--cpu-threshold", "10"}, config));
+    EXPECT_FALSE(parse({"monitor", "--mem-threshold", "500"}, config));
+    EXPECT_FALSE(parse({"monitor", "--process-log", "p.csv"}, config));
+
+    EXPECT_FALSE(parse({"monitor",
+                        "--cpu-threshold", "10",
+                        "--process-log", ""},
+                       config));
+}
+
+TEST(CliParserTest, CombinesProcessAlertOptions)
+{
+    Config config;
+
+    ASSERT_TRUE(parse({"monitor",
+                       "--process-log", "processes.csv",
+                       "--headless",
+                       "--cpu-threshold", "10",
+                       "--mem-threshold", "500",
+                       "--duration", "5",
+                       "--interval", "500"},
+                      config));
+
+    EXPECT_TRUE(config.headlessMode);
+    EXPECT_EQ(config.cpuThreshold, 10u);
+    EXPECT_EQ(config.memThreshold, 500u);
+    EXPECT_EQ(config.logPath, "processes.csv");
+    EXPECT_EQ(config.durationSec, 5u);
+    EXPECT_EQ(config.intervalMs, 500u);
+}
+
+TEST(CliParserTest, RejectsConflictingLogPaths)
+{
+    Config config;
+
+    EXPECT_FALSE(parse({"monitor",
+                        "--output", "metrics.csv",
+                        "--cpu-threshold", "10",
+                        "--process-log", "metrics.csv"},
+                       config));
+
+    EXPECT_TRUE(parse({"monitor",
+                       "--output", "metrics.csv",
+                       "--cpu-threshold", "10",
+                       "--process-log", "processes.csv"},
+                      config));
+}

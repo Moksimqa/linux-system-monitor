@@ -1,5 +1,6 @@
 #include "CpuCollector.h"
 #include "MemCollector.h"
+#include "DiskCollector.h"
 #include "SystemSnapshot.h"
 #include "NetCollector.h"
 #include "ConsoleRenderer.h"
@@ -25,6 +26,7 @@ void dataCollectorWorker(SystemSnapshot &snapshot, std::mutex &mtx, std::atomic<
     collectors.push_back(std::make_unique<CpuCollector>());
     collectors.push_back(std::make_unique<MemCollector>());
     collectors.push_back(std::make_unique<NetCollector>());
+    collectors.push_back(std::make_unique<DiskCollector>());
     SystemSnapshot dummy;
     for (auto &c : collectors)
     {

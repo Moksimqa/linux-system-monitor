@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 struct SystemSnapshot
 {
@@ -8,4 +9,9 @@ struct SystemSnapshot
     unsigned long long totalMB = 0;
     double rxKBs = 0;
     double txKBs = 0;
+    std::uintmax_t diskTotalBytes = 0;
+    std::uintmax_t diskUsedBytes = 0;
+    std::uintmax_t diskAvailableBytes = 0;
+    double diskPercent = 0.0;
+    bool diskValid = false;
 };

@@ -64,17 +64,36 @@ void ConsoleRenderer::renderSystemMetrics(const SystemSnapshot &snapshot)
 {
     const double cpuPercent = normalizePercent(snapshot.cpuPercent);
     const double memPercent = normalizePercent(snapshot.memPercent);
+    const double diskPercent = normalizePercent(snapshot.diskPercent);
 
     const std::string cpuColor = colorEnabled_ ? stringColor(cpuPercent) : "";
     const std::string memColor = colorEnabled_ ? stringColor(memPercent) : "";
+    const std::string diskColor = colorEnabled_ ? stringColor(diskPercent) : "";
     const std::string resetColor = colorEnabled_ ? "\033[0m" : "";
+    constexpr double bytesPerGiB = 1024.0 * 1024.0 * 1024.0;
 
-    std::cout << std::fixed;
-    std::cout << "\033[H";
-    std::cout << "CPU: " << makeBar(cpuPercent) << " " << std::setprecision(1) << cpuColor << cpuPercent << resetColor << "%\033[K\n"
-              << "RAM: " << makeBar(memPercent) << " " << snapshot.usedMB << "/" << snapshot.totalMB << " MB ("
-              << memColor << memPercent << resetColor << "%)\033[K\n"
-              << "NET: " << "RX : " << snapshot.rxKBs << " KB/s " << " TX : " << snapshot.txKBs << " KB/s" << "\033[K" << std::endl;
+    std::cout << "CPU: " << makeBar(cpuPercent) << " "
+              << std::setprecision(1) << cpuColor
+              << cpuPercent << resetColor << "%\033[K\n"
+              << "RAM: " << makeBar(memPercent) << " "
+              << snapshot.usedMB << "/" << snapshot.totalMB << " MB ("
+              << memColor << memPercent << resetColor << "%)\033[K\n";
+
+    if (snapshot.diskValid)
+    {
+        std::cout << "DISK: " << makeBar(diskPercent) << " "
+                  << snapshot.diskUsedBytes / bytesPerGiB << "/"
+                  << snapshot.diskTotalBytes / bytesPerGiB << " GiB ("
+                  << diskColor << diskPercent << resetColor << "%)\033[K\n";
+    }
+    else
+    {
+        std::cout << "DISK: N/A\033[K\n";
+    }
+
+    std::cout << "NET: RX : " << snapshot.rxKBs << " KB/s "
+              << " TX : " << snapshot.txKBs << " KB/s"
+              << "\033[K" << std::endl;
 }
 
 void ConsoleRenderer::renderProcessTable(const std::vector<ProcessInfo> &processes)

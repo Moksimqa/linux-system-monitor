@@ -99,7 +99,11 @@ void ConsoleRenderer::renderSystemMetrics(const SystemSnapshot &snapshot)
 void ConsoleRenderer::renderProcessTable(const std::vector<ProcessInfo> &processes)
 {
     const std::size_t printed = std::min(processes.size(), maxProcesses_);
-    std::cout << std::left << std::setw(8) << "PID" << std::setw(8) << "CPU%" << std::setw(8) << "STATE" << std::setw(12) << "RSS(MB)" << "NAME\033[K\n";
+    std::cout << std::left << std::fixed << std::setprecision(1)
+              << std::setw(8) << "PID" << std::setw(8) << "CPU%"
+              << std::setw(8) << "STATE" << std::setw(12) << "RSS(MB)"
+              << std::setw(14) << "READ(KiB/s)" << std::setw(14) << "WRITE(KiB/s)"
+              << "NAME\033[K\n";
     for (std::size_t i = 0; i < printed; ++i)
     {
 
@@ -107,9 +111,17 @@ void ConsoleRenderer::renderProcessTable(const std::vector<ProcessInfo> &process
                   << std::setw(8) << processes[i].pid
                   << std::setw(8) << processes[i].cpuPercent
                   << std::setw(8) << processes[i].state
-                  << std::setw(12) << processes[i].rssKB / 1024.0
-                  << processes[i].name
-                  << "\033[K\n";
+                  << std::setw(12) << processes[i].rssKB / 1024.0;
+        if (processes[i].diskIoValid)
+        {
+            std::cout << std::setw(14) << processes[i].diskReadKiBs
+                      << std::setw(14) << processes[i].diskWriteKiBs;
+        }
+        else
+        {
+            std::cout << std::setw(14) << "N/A" << std::setw(14) << "N/A";
+        }
+        std::cout << processes[i].name << "\033[K\n";
     }
     for (std::size_t i = printed; i < maxProcesses_; ++i)
     {

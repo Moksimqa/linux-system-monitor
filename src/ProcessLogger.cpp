@@ -4,6 +4,9 @@
 
 namespace
 {
+    const std::string processCsvHeader =
+        "timestamp_ms,pid,name,cpu_percent,rss_kib,disk_read_kib_s,disk_write_kib_s\n";
+
     std::string escapeCsv(const std::string &value)
     {
         std::string result = "\"";
@@ -25,9 +28,24 @@ namespace
 
 ProcessLogger::ProcessLogger(const std::string &path) : file_(path, std::ios::app)
 {
-    if (file_.is_open() && file_.tellp() == 0)
+    if (!file_.is_open())
     {
-        file_ << "timestamp_ms,pid,name,cpu_percent,rss_kib\n";
+        return;
+    }
+    if (file_.tellp() == 0)
+    {
+        file_ << processCsvHeader;
+    }
+    else if (file_.tellp() > 0)
+    {
+        // Never append seven-column rows to an old five-column journal.
+        std::ifstream existing(path);
+        std::string header(processCsvHeader.size(), '\0');
+        if (!existing.read(header.data(), static_cast<std::streamsize>(header.size())) ||
+            header != processCsvHeader)
+        {
+            file_.close();
+        }
     }
 }
 
@@ -38,7 +56,7 @@ bool ProcessLogger::isOpen() const
 
 bool ProcessLogger::log(const std::vector<ProcessInfo> &processes)
 {
-    if (!file_)
+    if (!file_.is_open() || !file_)
     {
         return false;
     }
@@ -52,7 +70,16 @@ bool ProcessLogger::log(const std::vector<ProcessInfo> &processes)
               << process.pid << ','
               << escapeCsv(process.name) << ','
               << process.cpuPercent << ','
-              << process.rssKB << '\n';
+              << process.rssKB << ',';
+        if (process.diskIoValid)
+        {
+            file_ << process.diskReadKiBs << ',' << process.diskWriteKiBs;
+        }
+        else
+        {
+            file_ << ',';
+        }
+        file_ << '\n';
     }
     file_.flush();
     return static_cast<bool>(file_);

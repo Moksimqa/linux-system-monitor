@@ -68,7 +68,7 @@ TEST_F(ProcessLoggerTest, CreatesHeader)
     }
 
     EXPECT_EQ(readFile(),
-              "timestamp_ms,pid,name,cpu_percent,rss_kib\n");
+              "timestamp_ms,pid,name,cpu_percent,rss_kib,disk_read_kib_s,disk_write_kib_s\n");
 }
 
 TEST_F(ProcessLoggerTest, WritesAndFlushesProcess)
@@ -77,7 +77,7 @@ TEST_F(ProcessLoggerTest, WritesAndFlushesProcess)
 
     ASSERT_TRUE(logger.log({makeProcess()}));
 
-    EXPECT_NE(readFile().find(",123,\"test\",15.5,204800\n"),
+    EXPECT_NE(readFile().find(",123,\"test\",15.5,204800,,\n"),
               std::string::npos);
 }
 
@@ -122,7 +122,7 @@ TEST_F(ProcessLoggerTest, HandlesEmptyVector)
     ASSERT_TRUE(logger.log({}));
 
     EXPECT_EQ(readFile(),
-              "timestamp_ms,pid,name,cpu_percent,rss_kib\n");
+              "timestamp_ms,pid,name,cpu_percent,rss_kib,disk_read_kib_s,disk_write_kib_s\n");
 }
 
 TEST_F(ProcessLoggerTest, HandlesInvalidPath)
@@ -132,4 +132,28 @@ TEST_F(ProcessLoggerTest, HandlesInvalidPath)
 
     EXPECT_FALSE(logger.isOpen());
     EXPECT_FALSE(logger.log({makeProcess()}));
+}
+
+TEST_F(ProcessLoggerTest, WritesDiskIoRates)
+{
+    ProcessLogger logger(path.string());
+    auto process = makeProcess();
+    process.diskIoValid = true;
+    process.diskReadKiBs = 12.5;
+    process.diskWriteKiBs = 0.0;
+    ASSERT_TRUE(logger.log({process}));
+    EXPECT_NE(readFile().find(",123,\"test\",15.5,204800,12.5,0\n"), std::string::npos);
+}
+
+TEST_F(ProcessLoggerTest, RejectsOldJournalWithoutChangingIt)
+{
+    const std::string oldContent = "timestamp_ms,pid,name,cpu_percent,rss_kib\n1,123,\"test\",0,0\n";
+    {
+        std::ofstream oldFile(path);
+        oldFile << oldContent;
+    }
+    ProcessLogger logger(path.string());
+    EXPECT_FALSE(logger.isOpen());
+    EXPECT_FALSE(logger.log({makeProcess()}));
+    EXPECT_EQ(readFile(), oldContent);
 }

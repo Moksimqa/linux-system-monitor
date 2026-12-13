@@ -5,7 +5,7 @@ project(LinuxSystemMonitor LANGUAGES CXX)
 
 add_executable(monitor
     src/ProcessAlertDetector.cpp
-    src/main.cpp src/CpuCollector.cpp src/MemCollector.cpp src/NetCollector.cpp src/ConsoleRenderer.cpp src/ProcessCollector.cpp src/ProcessParser.cpp src/CliParser.cpp src/FileLogger.cpp src/ProcessFilter.cpp src/ProcessLogger.cpp src/DiskCollector.cpp
+    src/main.cpp src/CpuCollector.cpp src/MemCollector.cpp src/NetCollector.cpp src/ConsoleRenderer.cpp src/ProcessCollector.cpp src/ProcessParser.cpp src/CliParser.cpp src/FileLogger.cpp src/ProcessFilter.cpp src/ProcessLogger.cpp src/DiskCollector.cpp src/ProcessIo.cpp
 )
 
 target_compile_features(monitor PRIVATE cxx_std_17)
@@ -48,6 +48,7 @@ add_executable(monitor_tests
     tests/ProcessAlertDetectorTests.cpp
     tests/ProcessLoggerTests.cpp
     tests/DiskCollectorTests.cpp
+    tests/ProcessIoTests.cpp
 
     src/ProcessParser.cpp
     src/MemCollector.cpp
@@ -58,6 +59,7 @@ add_executable(monitor_tests
     src/ProcessAlertDetector.cpp
     src/ProcessLogger.cpp
     src/DiskCollector.cpp
+    src/ProcessIo.cpp
 )
 
 target_include_directories(monitor_tests PRIVATE include)

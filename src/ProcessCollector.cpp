@@ -11,6 +11,7 @@
 #include <system_error>
 #include <utility>
 #include <algorithm>
+#include <chrono>
 
 bool compareByCpu(const ProcessInfo &a, const ProcessInfo &b)
 {
@@ -55,6 +56,7 @@ std::vector<ProcessInfo> ProcessCollector::collect(SortMode mode)
         deltaTotalTicks = total - prevTotalTicks_;
     }
     std::unordered_map<int, ProcessCpuHistory> currentHistory;
+    std::unordered_map<int, ProcessIoSample> currentIo;
     ProcessParser parser;
     std::error_code ec;
     std::filesystem::directory_iterator it("/proc", ec);
@@ -129,11 +131,36 @@ std::vector<ProcessInfo> ProcessCollector::collect(SortMode mode)
             break;
         }
 
+        // Disk I/O is optional: inaccessible counters must not hide the process.
+        std::ifstream ioFile("/proc/" + name + "/io");
+        ProcessIoSample sample;
+        if (ioFile.is_open() && parseProcessIo(ioFile, sample))
+        {
+            sample.sampledAt = std::chrono::steady_clock::now();
+            // Confirm the PID did not change identity between stat and io reads.
+            std::ifstream checkFile(statPath);
+            ProcessInfo checked;
+            std::string checkLine;
+            if (std::getline(checkFile, checkLine) &&
+                parser.parseStatLine(checkLine, checked) &&
+                checked.starttime == process.starttime)
+            {
+                sample.starttime = process.starttime;
+                const auto previous = prevIo_.find(process.pid);
+                if (previous != prevIo_.end())
+                {
+                    calculateProcessIoRates(previous->second, sample, process);
+                }
+                currentIo[process.pid] = sample;
+            }
+        }
+
         local.push_back(process);
     }
     if (!ec)
     {
         prevProcesses_ = std::move(currentHistory);
+        prevIo_ = std::move(currentIo);
         prevTotalTicks_ = total;
         hasPrev_ = true;
     }

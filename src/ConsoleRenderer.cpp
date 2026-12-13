@@ -5,6 +5,8 @@
 #include <iomanip>
 #include <cmath>
 #include <algorithm>
+#include <sys/ioctl.h>
+#include <unistd.h>
 
 namespace
 {
@@ -55,9 +57,22 @@ namespace
     }
 }
 
-ConsoleRenderer::ConsoleRenderer(std::size_t maxProcesses, bool colorEnabled) : maxProcesses_(maxProcesses), colorEnabled_(colorEnabled)
+ConsoleRenderer::ConsoleRenderer(std::size_t maxProcesses,
+                                 bool colorEnabled) : maxProcesses_(maxProcesses), colorEnabled_(colorEnabled)
 {
-    std::cout << "\033[2J";
+    std::cout << "\033[?1049h"
+              << "\033[?25l"
+              << "\033[2J"
+              << "\033[H"
+              << std::flush;
+}
+
+ConsoleRenderer::~ConsoleRenderer()
+{
+    std::cout << "\033[0m"
+              << "\033[?25h"
+              << "\033[?1049l"
+              << std::flush;
 }
 
 void ConsoleRenderer::renderSystemMetrics(const SystemSnapshot &snapshot)
@@ -98,7 +113,24 @@ void ConsoleRenderer::renderSystemMetrics(const SystemSnapshot &snapshot)
 
 void ConsoleRenderer::renderProcessTable(const std::vector<ProcessInfo> &processes)
 {
-    const std::size_t printed = std::min(processes.size(), maxProcesses_);
+    std::size_t visibleLimit = maxProcesses_;
+
+    struct winsize ws{};
+
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0)
+    {
+        constexpr std::size_t reservedRows = 6;
+
+        std::size_t availableRows =
+            ws.ws_row > reservedRows
+                ? ws.ws_row - reservedRows
+                : 0;
+
+        visibleLimit = std::min(maxProcesses_, availableRows);
+    }
+
+    const std::size_t printed =
+        std::min(processes.size(), visibleLimit);
     std::cout << std::left << std::fixed << std::setprecision(1)
               << std::setw(8) << "PID" << std::setw(8) << "CPU%"
               << std::setw(8) << "STATE" << std::setw(12) << "RSS(MB)"
@@ -123,14 +155,14 @@ void ConsoleRenderer::renderProcessTable(const std::vector<ProcessInfo> &process
         }
         std::cout << processes[i].name << "\033[K\n";
     }
-    for (std::size_t i = printed; i < maxProcesses_; ++i)
-    {
-        std::cout << "\033[K\n";
-    }
 }
 
 void ConsoleRenderer::renderDashboard(const SystemSnapshot &snapshot, const std::vector<ProcessInfo> &processes)
 {
+    std::cout << "\033[H" << std::fixed;
+
     renderSystemMetrics(snapshot);
     renderProcessTable(processes);
+
+    std::cout << "\033[J" << std::flush;
 }

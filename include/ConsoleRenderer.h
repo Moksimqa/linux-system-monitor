@@ -8,6 +8,7 @@ class ConsoleRenderer
 public:
     ConsoleRenderer(std::size_t maxProcesses, bool colorEnabled);
     void renderDashboard(const SystemSnapshot &snapshot, const std::vector<ProcessInfo> &processes);
+    ~ConsoleRenderer();
 
 private:
     std::size_t maxProcesses_ = 15;
